@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#087f67">
+<meta name="description" content="My Budget - private offline personal budget tracker">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>My Budget</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#18242d;--muted:#697780;--line:#e1e8eb;--green:#087f67;--red:#c94f5d;--soft:#e6f4ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+body.dark{--bg:#101a20;--card:#1b2931;--ink:#eef5f6;--muted:#aab8bf;--line:#34434b;--soft:#203b35}
+header{background:linear-gradient(135deg,#075c50,#0a9678);color:white;padding:18px max(16px,calc((100% - 850px)/2)) 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.brand{font-size:21px;font-weight:800}
+header select,header button{background:#ffffff20;color:white;border:1px solid #ffffff55;border-radius:10px;padding:8px}
+header select option{color:#111}.balance-label{margin-top:25px;font-size:12px;opacity:.8;letter-spacing:1px}.amount{font-size:34px;font-weight:800;margin:3px 0 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#ffffff18;border:1px solid #ffffff25;border-radius:12px;padding:10px}.stat small{display:block;opacity:.8}.stat b{display:block;margin-top:4px;font-size:17px}
+main{max-width:850px;margin:auto;padding:12px 14px 40px}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+button{font:inherit;cursor:pointer;border:0}.action,.tab{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:11px 6px;font-size:13px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 8px}.tab{white-space:nowrap;padding:9px 13px}.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0;box-shadow:0 4px 16px #10203008}
+h2{font-size:17px;margin:0 0 12px}.muted,small{color:var(--muted)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+form button,.primary{grid-column:1/-1;background:var(--green);color:white;border-radius:10px;padding:12px;font-weight:700}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.positive{color:#15956d}.negative{color:var(--red)}.bar{height:9px;background:var(--line);border-radius:20px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:#16a37c;width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.pill{display:inline-block;padding:4px 8px;background:var(--soft);border-radius:20px;font-size:12px}
+.smallbtn{background:var(--soft);color:var(--green);border-radius:8px;padding:7px 9px;font-size:12px}
+.danger{background:#fae9eb;color:#a62f3d}.hidden{display:none!important}
+canvas{width:100%;max-height:220px}.notice{font-size:12px;color:var(--muted);line-height:1.5}
+@media(max-width:430px){.actions{grid-template-columns:repeat(3,1fr)}.amount{font-size:29px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">◈ My Budget</div><div><select id="lang" aria-label="Language"><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select> <button id="theme" aria-label="Toggle theme">☾</button></div></div>
+ <div class="balance-label" id="balanceLabel">TOTAL BALANCE</div><div class="amount" id="balance">Rs. 0.00</div>
+ <div class="stats"><div class="stat"><small id="incomeLabel">Income</small><b id="income">Rs. 0.00</b></div><div class="stat"><small id="expenseLabel">Expenses</small><b id="expense">Rs. 0.00</b></div></div>
+</header>
+<main>
+ <div class="actions"><button class="action" onclick="quick('income')">＋ Income</button><button class="action" onclick="quick('expense')">－ Expense</button><button class="action" onclick="exportCSV()">⇩ CSV Export</button></div>
+ <nav class="tabs">
+  <button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="budget">Budget 50/30/20</button><button class="tab" data-tab="savings">Savings</button><button class="tab" data-tab="loans">Loans</button><button class="tab" data-tab="reports">Reports</button><button class="tab" data-tab="settings">Settings</button>
+ </nav>
+ <section id="overview">
+  <div class="card"><div class="row"><h2>Monthly budget</h2><span id="budgetSummary" class="pill">Rs. 0 / Rs. 0</span></div><div class="bar"><span id="budgetBar"></span></div><form id="budgetForm"><input id="budgetInput" type="number" min="0" step=".01" placeholder="Monthly spending limit (LKR)"><button>Save monthly limit</button></form></div>
+  <div class="card"><h2 id="addHeading">Add transaction</h2><form id="txForm">
+   <select id="type"><option value="expense">Expense</option><option value="income">Income</option></select>
+   <input id="amountInput" type="number" min=".01" step=".01" placeholder="Amount (LKR)" required>
+   <input id="note" placeholder="Description" required>
+   <select id="category"><option>Food</option><option>Transport</option><option>Bills</option><option>Salary</option><option>Shopping</option><option>Health</option><option>Housing</option><option>Education</option><option>Other</option></select>
+   <input id="date" type="date" required><button id="addTxBtn">Add transaction</button>
+  </form></div>
+  <div class="card"><h2>Recent transactions</h2><div id="recent" class="muted">No transactions yet.</div></div>
+ </section>
+ <section id="transactions" class="hidden"><div class="card"><div class="row"><h2>All transactions</h2><select id="filterType" style="width:auto"><option value="all">All</option><option value="income">Income</option><option value="expense">Expenses</option></select></div><div id="allTx"></div></div></section>
+ <section id="budget" class="hidden"><div class="card"><h2>50 / 30 / 20 plan</h2><p class="notice">Based on your total income for the current month. Adjust the percentages in Settings if needed.</p><div id="ruleList"></div></div></section>
+ <section id="savings" class="hidden"><div class="card"><h2>Savings goals</h2><form id="goalForm"><input id="goalName" placeholder="Goal name" required><input id="goalTarget" type="number" min=".01" placeholder="Target (LKR)" required><input id="goalSaved" type="number" min="0" placeholder="Already saved" value="0"><button>Add savings goal</button></form><div id="goalsList"></div></div></section>
+ <section id="loans" class="hidden"><div class="card"><h2>Loan tracker</h2><form id="loanForm"><input id="loanName" placeholder="Loan / lender" required><input id="loanAmount" type="number" min=".01" placeholder="Outstanding (LKR)" required><button>Add loan</button></form><div id="loansList"></div></div></section>
+ <section id="reports" class="hidden"><div class="card"><h2>Monthly report</h2><div class="grid2"><div><small>Income</small><h2 id="reportIncome">Rs. 0</h2></div><div><small>Expenses</small><h2 id="reportExpense">Rs. 0</h2></div></div><h2>Expense categories</h2><canvas id="chart" width="700" height="240"></canvas><div id="categoryReport"></div></div></section>
+ <section id="settings" class="hidden">
+  <div class="card"><h2>Data backup & restore</h2><p class="notice">Your data is stored in this browser on this device. Download backups regularly.</p><div class="grid2"><button class="primary" onclick="backup()">Download backup</button><button class="primary" onclick="document.getElementById('restoreFile').click()">Restore backup</button></div><input class="hidden" id="restoreFile" type="file" accept="application/json"></div>
+  <div class="card"><h2>50 / 30 / 20 percentages</h2><form id="rulesForm"><label>Needs %<input id="needsPct" type="number" min="0" max="100"></label><label>Wants %<input id="wantsPct" type="number" min="0" max="100"></label><label>Savings %<input id="savingsPct" type="number" min="0" max="100"></label><button>Save percentages</button></form><p class="notice">The three percentages must add up to 100.</p></div>
+  <div class="card"><h2>Privacy</h2><form id="pinForm"><input id="newPin" type="password" inputmode="numeric" minlength="4" maxlength="8" placeholder="Set PIN (4–8 digits)"><button>Set / change PIN</button></form><button class="smallbtn danger" id="removePin">Remove PIN</button><p class="notice">PIN is a basic local app lock, not bank-grade security. Anyone with access to browser storage or a backup may still access your data.</p></div>
+ </section>
+ <p class="notice">My Budget • Offline-ready PWA • Data stays on this device unless you export a backup.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const defaults={tx:[],goals:[],loans:[],budget:0,rules:{needs:50,wants:30,savings:20},pin:null};
+let data;
+try{data={...defaults,...JSON.parse(localStorage.getItem('myBudgetData')||'{}')};data.rules={...defaults.rules,...(data.rules||{})};}catch(e){data=structuredClone(defaults)}
+const today=()=>new Date().toISOString().slice(0,10);$('date').value=today();
+const money=n=>'Rs. '+Number(n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const monthNow=()=>today().slice(0,7);
+function save(){localStorage.setItem('myBudgetData',JSON.stringify(data));render()}
+function monthTx(){return data.tx.filter(t=>(t.date||'').startsWith(monthNow()))}
+function sum(arr,type){return arr.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount||0),0)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function txHTML(t,i){return `<div class="item"><span><b>${esc(t.note)}</b><br><small>${esc(t.category)} · ${esc(t.date)}</small></span><span><b class="${t.type==='income'?'positive':'negative'}">${t.type==='income'?'+':'−'}${money(t.amount)}</b><br><button class="smallbtn danger" onclick="deleteTx(${i})">Delete</button></span></div>`}
+function deleteTx(i){if(confirm('Delete this transaction?')){data.tx.splice(i,1);save()}}
+function quick(t){$('type').value=t;$('amountInput').focus();$('overview').scrollIntoView({behavior:'smooth'})}
+function render(){
+ const inc=sum(data.tx,'income'),out=sum(data.tx,'expense'),m=monthTx(),mi=sum(m,'income'),mo=sum(m,'expense');
+ $('balance').textContent=money(inc-out);$('income').textContent=money(inc);$('expense').textContent=money(out);
+ $('budgetInput').value=data.budget||'';$('budgetSummary').textContent=money(mo)+' / '+money(data.budget);
+ $('budgetBar').style.width=(data.budget?Math.min(100,mo/data.budget*100):0)+'%';
+ $('recent').innerHTML=data.tx.slice(-5).reverse().map((t)=>txHTML(t,data.tx.indexOf(t))).join('')||'No transactions yet.';
+ const f=$('filterType').value;$('allTx').innerHTML=data.tx.slice().map((t,i)=>({t,i})).reverse().filter(x=>f==='all'||x.t.type===f).map(x=>txHTML(x.t,x.i)).join('')||'No matching transactions.';
+ $('goalsList').innerHTML=data.goals.map((g,i)=>{let p=g.target?Math.min(100,g.saved/g.target*100):0;return `<div class="item"><span><b>${esc(g.name)}</b><br><small>${money(g.saved)} of ${money(g.target)} · ${p.toFixed(0)}%</small><div class="bar"><span style="width:${p}%"></span></div></span><button class="smallbtn danger" onclick="deleteGoal(${i})">Delete</button></div>`}).join('')||'<p class="muted">No savings goals yet.</p>';
+ $('loansList').innerHTML=data.loans.map((l,i)=>`<div class="item"><span><b>${esc(l.name)}</b><br><small>Outstanding balance</small></span><b class="negative">${money(l.amount)}</b><button class="smallbtn danger" onclick="deleteLoan(${i})">Delete</button></div>`).join('')||'<p class="muted">No loans added.</p>';
+ const rules=data.rules||defaults.rules;const base=mi;
+ $('ruleList').innerHTML=[['Needs',rules.needs],['Wants',rules.wants],['Savings',rules.savings]].map(([n,p])=>`<div class="item"><span><b>${n}</b><br><small>${p}% of monthly income</small></span><b>${money(base*p/100)}</b></div>`).join('');
+ $('reportIncome').textContent=money(mi);$('reportExpense').textContent=money(mo);
+ $('needsPct').value=rules.needs;$('wantsPct').value=rules.wants;$('savingsPct').value=rules.savings;
+ drawReport(m);
+}
+function deleteGoal(i){if(confirm('Delete this savings goal?')){data.goals.splice(i,1);save()}}
+function deleteLoan(i){if(confirm('Delete this loan?')){data.loans.splice(i,1);save()}}
+function drawReport(m){
+ const totals={};m.filter(t=>t.type==='expense').forEach(t=>totals[t.category]=(totals[t.category]||0)+Number(t.amount));
+ const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]);$('categoryReport').innerHTML=entries.map(([k,v])=>`<div class="item"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join('')||'<p class="muted">No expenses this month.</p>';
+ const c=$('chart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!entries.length)return;
+ const max=Math.max(...entries.map(x=>x[1]));const barW=Math.min(70,(c.width-40)/entries.length-12);
+ entries.forEach(([name,val],i)=>{let x=25+i*(barW+12),h=(val/max)*145;ctx.fillStyle='#119879';ctx.fillRect(x,165-h,barW,h);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink');ctx.font='12px sans-serif';ctx.fillText(name.slice(0,10),x,185);ctx.fillText((val/1000).toFixed(1)+'k',x,155-h)});
+}
+$('txForm').addEventListener('submit',e=>{e.preventDefault();data.tx.push({type:$('type').value,amount:Number($('amountInput').value),note:$('note').value.trim(),category:$('category').value,date:$('date').value});e.target.reset();$('date').value=today();save()});
+$('budgetForm').addEventListener('submit',e=>{e.preventDefault();data.budget=Number($('budgetInput').value);save()});
+$('goalForm').addEventListener('submit',e=>{e.preventDefault();data.goals.push({name:$('goalName').value.trim(),target:Number($('goalTarget').value),saved:Number($('goalSaved').value||0)});e.target.reset();save()});
+$('loanForm').addEventListener('submit',e=>{e.preventDefault();data.loans.push({name:$('loanName').value.trim(),amount:Number($('loanAmount').value)});e.target.reset();save()});
+$('rulesForm').addEventListener('submit',e=>{e.preventDefault();let a=+$('needsPct').value,b=+$('wantsPct').value,c=+$('savingsPct').value;if(a+b+c!==100){alert('Percentages must add up to 100.');return}data.rules={needs:a,wants:b,savings:c};save()});
+$('filterType').addEventListener('change',render);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['overview','transactions','budget','savings','loans','reports','settings'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='reports')drawReport(monthTx())}));
+$('theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('myBudgetDark',document.body.classList.contains('dark'))};
+if(localStorage.getItem('myBudgetDark')==='true')document.body.classList.add('dark');
+function backup(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});download(blob,'my-budget-backup.json')}
+function exportCSV(){let rows=[['Type','Amount','Description','Category','Date'],...data.tx.map(t=>[t.type,t.amount,t.note,t.category,t.date])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'my-budget-transactions.csv')}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('restoreFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.tx)||!Array.isArray(d.goals)||!Array.isArray(d.loans))throw Error();if(confirm('Replace current data with this backup?')){data={...defaults,...d};save();alert('Backup restored.')}}catch(err){alert('Invalid backup file.')}e.target.value=''});
+$('pinForm').addEventListener('submit',e=>{e.preventDefault();let p=$('newPin').value;if(!/^\d{4,8}$/.test(p)){alert('Enter 4 to 8 digits.');return}data.pin=p;save();$('newPin').value='';alert('PIN saved on this device.')});
+$('removePin').onclick=()=>{if(confirm('Remove app PIN?')){data.pin=null;save();alert('PIN removed.')}};
+$('lang').addEventListener('change',()=>alert('The language selector is prepared; full Sinhala and Tamil translations are not included in this build yet.'));
+if(data.pin){let entered=prompt('Enter your My Budget PIN');if(entered!==data.pin){document.body.innerHTML='<main><h2>Access locked</h2><p>Close and reopen the app to try again.</p></main>';throw new Error('PIN check failed')}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
